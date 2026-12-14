@@ -37,7 +37,7 @@ with sync_playwright() as p:
         page.check("#review")
         with page.expect_download() as d:
             page.click("#save")
-        doc=pdf.open(d.value.path())
+        doc=pdf.open(stream=d.value.path().read_bytes(),filetype="pdf")
         assert len(doc)==3 and "JUAN CRUZ" in doc[0].get_text()
         assert not requests, requests
         print("PDF and network OK")
@@ -45,3 +45,4 @@ with sync_playwright() as p:
     browser.close()
 
 if len(sys.argv)==1: server.shutdown()
+
