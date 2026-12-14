@@ -1,0 +1,47 @@
+import io, sys, threading, http.server
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+from playwright.sync_api import sync_playwright
+import pymupdf as pdf
+if len(sys.argv)>1:
+    url=sys.argv[1]
+else:
+    server=http.server.ThreadingHTTPServer(("127.0.0.1",0),http.server.SimpleHTTPRequestHandler)
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    url=f"http://127.0.0.1:{server.server_port}/"
+img=Image.new("RGB",(850,450),"white")
+ImageDraw.Draw(img).multiline_text((30,20),"DONOR NAME: JUAN CRUZ\nAGE: 45\nHGB: 12.5\nCREA: 1.3\nDOB: 05/23/1980",font=ImageFont.truetype("arial.ttf",40),fill="black",spacing=22)
+buf=io.BytesIO()
+img.save(buf,format="PNG")
+with sync_playwright() as p:
+    browser=p.chromium.launch(channel="chrome")
+    for width in [360,1280]:
+        page=browser.new_page(viewport={"width":width,"height":830})
+        page.set_default_timeout(12000)
+        page.on("pageerror",lambda e:print("JS",e))
+        page.on("console",lambda m:print(m.text[:180]) if m.type=="error" else None)
+        page.goto(url)
+        page.fill("#pass","wrong")
+        page.press("#pass","Enter")
+        page.wait_for_selector("#loginError:not(:empty)")
+        page.fill("#pass",(Path.home()/"PMOD-Forms-access.txt").read_text().strip())
+        page.press("#pass","Enter")
+        page.wait_for_selector("#work")
+        requests=[]
+        page.on("request",lambda r:requests.append(r.method) if r.url.startswith("http") else None)
+        page.set_input_files("#upload",{"name":"example.png","mimeType":"image/png","buffer":buf.getvalue()})
+        page.wait_for_selector("#raw:not(:empty)",state="attached")
+        print(width,page.inner_text("#scan"),page.evaluate("values"),page.locator("#raw").text_content())
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        assert page.evaluate("Object.keys(values).length")==5
+        page.check("#review")
+        with page.expect_download() as d:
+            page.click("#save")
+        doc=pdf.open(d.value.path())
+        assert len(doc)==3 and "JUAN CRUZ" in doc[0].get_text()
+        assert not requests, requests
+        print("PDF and network OK")
+        page.close()
+    browser.close()
+
+if len(sys.argv)==1: server.shutdown()
