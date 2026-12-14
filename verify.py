@@ -22,8 +22,16 @@ with sync_playwright() as p:
         page.on("console",lambda m:print(m.text[:180]) if m.type=="error" else None)
         page.goto(url)
         page.fill("#pass","wrong")
+        assert page.get_attribute("#pass","type")=="password"
+        toggle=page.get_by_label("Show password",exact=True)
+        toggle.check()
+        assert page.get_attribute("#pass","type")=="text" and page.input_value("#pass")=="wrong"
+        toggle.uncheck()
+        assert page.get_attribute("#pass","type")=="password"
+        toggle.check()
         page.press("#pass","Enter")
         page.wait_for_selector("#loginError:not(:empty)")
+        assert not toggle.is_checked() and page.get_attribute("#pass","type")=="password"
         page.fill("#pass",(Path.home()/"PMOD-Forms-access.txt").read_text().strip())
         page.press("#pass","Enter")
         page.wait_for_selector("#work")

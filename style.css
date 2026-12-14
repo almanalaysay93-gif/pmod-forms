@@ -21,6 +21,7 @@ small{font-size:.84rem}
 #login{align-self:center;padding:clamp(24px,5vw,60px)}
 #login h2{font-size:1.65rem}
 #login label{display:block;margin-top:28px}
+#login label.check{display:flex;margin-top:6px}
 #login button{width:100%;margin:18px 0}
 button,input,select{font:inherit;color:inherit;background:white;border:1px solid #b8cbc5;border-radius:8px;min-height:44px;padding:9px 12px}
 button{justify-content:center;cursor:pointer;font-size:.9rem;font-weight:600;color:var(--teal)}

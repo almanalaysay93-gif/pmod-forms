@@ -4,6 +4,9 @@ let fields = [], groups = [], current = 0, preview = false;
 let values = {}, photoURL, pending = false, exportFile, timer, serial = 0;
 const suggested = new Set();
 
+$("showPassword").onchange = () => {
+  $("pass").type = $("showPassword").checked ? "text" : "password";
+};
 $("login").onsubmit = async event => {
   event.preventDefault();
   const button = event.submitter || $("login").querySelector("button");
@@ -32,6 +35,8 @@ $("login").onsubmit = async event => {
     $("loginError").textContent = error.message;
   } finally {
     $("pass").value = "";
+    $("pass").type = "password";
+    $("showPassword").checked = false;
     button.disabled = false;
   }
 };

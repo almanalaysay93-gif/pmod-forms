@@ -7,8 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>PMOD Forms | DDRF</title>
-<link rel="stylesheet" href="style.css?v=culture1">
-<script defer src="pdf-lib.min.js"></script><script defer src="local.js?v=2"></script><script defer src="app.js?v=culture1"></script>
+<link rel="stylesheet" href="style.css?v=visibility1">
+<script defer src="pdf-lib.min.js"></script><script defer src="local.js?v=2"></script><script defer src="app.js?v=visibility1"></script>
 </head>
 <body>
 <header>
@@ -42,6 +42,7 @@
 <p>For authorized transplant coordinators only.</p>
 <label for="pass">Password</label>
 <input id="pass" type="password" autocomplete="off" required>
+<label class="check"><input type="checkbox" id="showPassword">Show password</label>
 <button class="primary">Sign in</button>
 <p role="alert" id="loginError"></p>
 <small>Photos and entries stay in this browser. Sign out to clear your work.</small>
