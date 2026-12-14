@@ -7,8 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>PMOD Forms | DDRF</title>
-<link rel="stylesheet" href="style.css?v=visibility1">
-<script defer src="pdf-lib.min.js"></script><script defer src="local.js?v=2"></script><script defer src="app.js?v=visibility1"></script>
+<link rel="stylesheet" href="style.css?v=sig1">
+<script defer src="pdf-lib.min.js"></script><script defer src="local.js?v=sig1"></script><script defer src="app.js?v=sig1"></script><script defer src="signature.js?v=1"></script>
 </head>
 <body>
 <header>
@@ -69,6 +69,14 @@
 </div>
 </section>
 <section class="panel">
+<div id="signatureSection">
+<h2>Provider signature (optional)</h2>
+<small>Draw in the box or upload a cropped signature. It appears below Provider Information on page 3.</small>
+<canvas id="signaturePad" width="960" height="240" aria-label="Draw your signature"></canvas>
+<input type="file" id="signatureFile" accept="image/png,image/jpeg" hidden>
+<div class="row"><button id="uploadSignature">Upload signature</button><button id="clearSignature" disabled>Clear signature</button></div>
+<small role="status" id="signatureStatus"></small>
+</div>
 <h2>Save form</h2>
 <p id="count"></p><button class="plain" id="jump" hidden>Go to next suggestion</button>
 <label class="check"><input type="checkbox" id="review">I checked all entries against the source.</label>

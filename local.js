@@ -21,10 +21,10 @@ async function api(path, body) {
   clearTimeout(timer);
   timer=setTimeout(()=>signOut("Session expired. Sign in again."),1800000);
   if(path==="/fields") return pack.fields;
-  if(path==="/pdf") return createPDF({...body.values});
+  if(path==="/pdf") return createPDF({...body.values},signature);
   if(path==="/ocr") return scan(body);
 }
-async function createPDF(values) {
+async function createPDF(values,signatureData) {
   const doc=await PDFLib.PDFDocument.load(decode(pack.pdf));
   const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
   const pages=doc.getPages();
@@ -44,6 +44,11 @@ async function createPDF(values) {
     const size=Math.min(10,f.h/1.38,f.w/len);
     if(size<4) throw Error("Shorten the entry for "+f.label);
     p.drawText(text,{x,y:y-f.h/2-size*.39,size,font,color});
+  }
+  if (signatureData) {
+    const image = await doc.embedPng(signatureData);
+    pages[2].drawImage(image,{x:37,y:42,width:180,height:45});
+    pages[2].drawText("Provider signature",{x:37,y:31,size:8,font,color});
   }
   return new Blob([await doc.save()],{type:"application/pdf"});
 }

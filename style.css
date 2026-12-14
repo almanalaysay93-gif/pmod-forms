@@ -81,3 +81,6 @@ h2{font-size:1.13rem}
 .culture{grid-column:1/-1;border-top:1px solid var(--line);padding-top:8px}
 .culture summary{font-weight:600}
 .culture label{display:block;margin-top:12px}
+#signaturePad{display:block;width:100%;aspect-ratio:4/1;touch-action:none;background:white;outline:1px solid #92b1ab;border-radius:6px;cursor:crosshair;margin:14px 0}
+#signatureSection{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:18px}
+#signatureStatus{display:block;margin-top:8px}

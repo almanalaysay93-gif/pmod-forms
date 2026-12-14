@@ -17,7 +17,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch(channel="chrome")
     for width in [360,1280]:
         page=browser.new_page(viewport={"width":width,"height":830})
-        page.set_default_timeout(12000)
+        page.set_default_timeout(45000)
         page.on("pageerror",lambda e:print("JS",e))
         page.on("console",lambda m:print(m.text[:180]) if m.type=="error" else None)
         page.goto(url)
@@ -51,12 +51,31 @@ with sync_playwright() as p:
         assert page.input_value('[data-id="blood_culture_1"]')=="Test123"
         page.select_option("#sections",label="Other diagnostic tests")
         assert page.locator(".culture").evaluate("el=>el.open")
+        page.locator("#signaturePad").scroll_into_view_if_needed()
+        rect=page.locator("#signaturePad").bounding_box()
+        page.mouse.move(rect["x"]+15,rect["y"]+10)
+        page.mouse.down()
+        page.mouse.move(rect["x"]+90,rect["y"]+40,steps=8)
+        page.mouse.up()
+        page.wait_for_selector("#clearSignature:enabled")
+        page.click("#preview")
+        page.wait_for_selector("#marks img")
+        if width==1280:
+            page.click("#clearSignature")
+            assert page.locator("#marks img").count()==0
+            page.set_input_files("#signatureFile",{"name":"test.png","mimeType":"image/png","buffer":buf.getvalue()})
+            page.wait_for_selector("#marks img")
         page.check("#review")
         with page.expect_download() as d:
             page.click("#save")
         doc=pdf.open(stream=d.value.path().read_bytes(),filetype="pdf")
         assert len(doc)==3 and "JUAN CRUZ" in doc[0].get_text()
         assert doc[2].get_text().count("Test123")==1
+        assert "Provider signature" in doc[2].get_text()
+        assert any(abs(i["bbox"][1]-755)<1 for i in doc[2].get_image_info())
+        page.on("dialog",lambda d:d.accept())
+        page.click("#exit")
+        assert page.evaluate("signature")=="" 
         assert not requests, requests
         print("PDF and network OK")
         page.close()

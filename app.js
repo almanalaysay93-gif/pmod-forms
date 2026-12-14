@@ -56,6 +56,7 @@ function removePhoto() {
 }
 function clearForm() {
   values = {};
+  resetSignature();
   suggested.clear();
   removePhoto();
   invalidate();
@@ -134,6 +135,7 @@ function show(index, asPreview = false) {
   $("entries").replaceChildren();
   $("marks").replaceChildren();
   if (preview) {
+    if (signature && group.page === 2) previewSignature();
     $("paper").src = "data:image/png;base64,"+pack.pages[group.page];
     for (const f of fields.filter(f => f.page === group.page && values[f.id])) {
       const mark = document.createElement("span");
@@ -260,11 +262,12 @@ $("save").onclick = $("saveAs").onclick = $("share").onclick = async event => {
   const share = event.currentTarget === $("share");
   const token = serial;
   const snapshot = JSON.stringify(values);
+  const signedRevision = revision;
   $("status").textContent = "Preparing PDF…";
   try {
     if (!exportFile) {
       const blob = await api("/pdf",{values,reviewed:true});
-      if (serial !== token || snapshot !== JSON.stringify(values) || !$("review").checked) return;
+      if (signedRevision !== revision || serial !== token || snapshot !== JSON.stringify(values) || !$("review").checked) return;
       exportFile = new File([blob],"DDRF.pdf",{type:"application/pdf"});
     }
     if (share) {
