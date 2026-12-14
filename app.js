@@ -21,6 +21,9 @@ $("login").onsubmit = async event => {
       }
       group.items.push(f);
     }
+    // Share the original PDF cells between both entry points.
+    const diagnostics = groups.find(g => g.title === "Other diagnostic tests");
+    if (diagnostics) diagnostics.items.push(...fields.filter(f => f.id.startsWith("blood_culture_")));
     groups.sort((a,b) => a.page-b.page);
     $("work").hidden = $("exit").hidden = false;
     $("gate").hidden = true;
@@ -136,7 +139,19 @@ function show(index, asPreview = false) {
     }
     return;
   }
+  let culture;
   for (const f of group.items) {
+    const optional = group.title === "Other diagnostic tests" && f.id.startsWith("blood_culture_");
+    if (optional && !culture) {
+      culture = document.createElement("details");
+      culture.className = "culture";
+      const title = document.createElement("summary");
+      title.textContent = "Blood culture (optional)";
+      const note = document.createElement("small");
+      note.textContent = "These entries also appear in Cultural studies on page 3. Enter the shared dates and times there.";
+      culture.append(title,note);
+      $("entries").append(culture);
+    }
     const label = document.createElement("label");
     const input = document.createElement("input");
     input.type = f.type;
@@ -181,7 +196,8 @@ function show(index, asPreview = false) {
       $("sections").selectedOptions[0].textContent = group.title+(n ? " • "+n+" suggestions" : "");
       invalidate();
     };
-    $("entries").append(label);
+    if (optional && values[f.id]) culture.open = true;
+    (optional ? culture : $("entries")).append(label);
   }
 }
 $("sections").onchange = () => show(Number($("sections").value));

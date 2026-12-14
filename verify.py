@@ -34,11 +34,21 @@ with sync_playwright() as p:
         print(width,page.inner_text("#scan"),page.evaluate("values"),page.locator("#raw").text_content())
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert page.evaluate("Object.keys(values).length")==5
+        page.locator("#pages button").nth(2).click()
+        page.select_option("#sections",label="Other diagnostic tests")
+        assert not page.locator(".culture").evaluate("el=>el.open")
+        page.click(".culture summary")
+        page.fill('[data-id="blood_culture_1"]',"Test123")
+        page.select_option("#sections",label="Cultural studies")
+        assert page.input_value('[data-id="blood_culture_1"]')=="Test123"
+        page.select_option("#sections",label="Other diagnostic tests")
+        assert page.locator(".culture").evaluate("el=>el.open")
         page.check("#review")
         with page.expect_download() as d:
             page.click("#save")
         doc=pdf.open(stream=d.value.path().read_bytes(),filetype="pdf")
         assert len(doc)==3 and "JUAN CRUZ" in doc[0].get_text()
+        assert doc[2].get_text().count("Test123")==1
         assert not requests, requests
         print("PDF and network OK")
         page.close()

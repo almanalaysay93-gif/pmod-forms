@@ -76,3 +76,7 @@ button{padding:8px 10px}
 h2{font-size:1.13rem}
 }
 #sheet{container-type:inline-size}
+
+.culture{grid-column:1/-1;border-top:1px solid var(--line);padding-top:8px}
+.culture summary{font-weight:600}
+.culture label{display:block;margin-top:12px}
