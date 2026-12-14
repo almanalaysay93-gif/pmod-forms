@@ -6,7 +6,7 @@ function decode(s) {
 async function api(path, body) {
   if (path==="/logout") {pack=null; return;}
   if (path==="/login") {
-    const res=await fetch("form.bin");
+    const res=await fetch("form.bin?access=" + Date.now(), {cache: "no-store"});
     if(!res.ok) throw Error("Could not load the form. Reload the page.");
     const data=new Uint8Array(await res.arrayBuffer());
     const secret=await crypto.subtle.importKey("raw",new TextEncoder().encode(body.password.trim()),"PBKDF2",false,["deriveKey"]);
