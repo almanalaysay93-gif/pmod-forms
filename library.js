@@ -40,7 +40,7 @@ function displayForm(){
 }
 picker.onchange=async()=>{
   const previous=extra?.code || "";
-  if((edits.length||Object.keys(values).length||signature||photoURL||$("entryText").value) &&
+  if((edits.length||Object.keys(values).length||signature||photoURL) &&
       !confirm("Switch forms and clear this draft? Save your PDF first if you need a copy.")){
     picker.value=previous;
     return;
@@ -77,7 +77,7 @@ picker.onchange=async()=>{
 };
 function resetPlacements(){
   edits=[]; historyStack=[]; editVersion++;
-  $("entryText").value="";
+
   $("textSize").value="10";
   $("placed").replaceChildren();
   $("undoMark").disabled=true;
@@ -94,10 +94,11 @@ function switchPage(i){
 }
 function chooseMode(next){
   mode=next;
+  $("original").classList.toggle("textMode",mode==="text");
   for(const b of $("tools").children) b.setAttribute("aria-pressed",String(b.dataset.mode===mode));
   $("typing").hidden=mode!=="text";
   $("placeHint").textContent={
-    text:"Type a value. Tap its starting point on the page. Zoom in for small cells.",
+    text:"Tap the page to type. Select existing text to edit it. Press Enter to finish or Esc to cancel.",
     check:"Tap the center of each box you want to mark.",
     sign:"Draw or upload a signature first. Then tap the center of the signature line.",
     erase:"Tap an entry or signature to remove it."
@@ -113,36 +114,44 @@ function importLines(text){
   select.replaceChildren(new Option("Choose scanned text to place…",""));
   for(const line of text.split("\n").filter(s=>s.trim())) select.add(new Option(line,line));
   select.hidden=select.length<2;
-  $("scan").textContent=select.hidden?"No text found. Enter values manually.":"Select a line, correct it and tap the form to place it.";
+  $("scan").textContent=select.hidden?"No text found. Enter values manually.":"Select a line, tap the form and correct the text there.";
 }
 $("ocrLine").onchange=()=>{
   chooseMode("text");
-  $("entryText").value=$("ocrLine").value;
-  $("entryText").focus();
+  $("placeHint").textContent="Tap the form to insert the selected line.";
+  $("original").scrollIntoView({block:"center"});
 };
 function paint(){
   const page=extra.pages[sheetIndex];
   $("placed").replaceChildren();
-  for(const m of edits.filter(a=>a.page===sheetIndex)){
+  for(const m of edits.filter(a=>a.page===sheetIndex)) paintEntry(m,page);
+}
+function paintEntry(m,page){
     const el=document.createElement(m.image?"img":"span");
     if(m.image){el.src=m.image;el.alt="Signature";}
     else el.textContent=m.text;
     Object.assign(el.style,{left:100*m.x/page.w+"%",top:100*m.y/page.h+"%",
       width:100*m.w/page.w+"%",height:100*m.h/page.h+"%",fontSize:100*m.h/page.w+"cqw"});
+    if(!m.image && !m.check){
+      el.className="editable";
+      el.tabIndex=0;
+      el.setAttribute("role","button");
+      el.onkeydown=e=>{if(e.key==="Enter")el.click();};
+    }
     el.onclick=e=>{
       e.stopPropagation();
+      if(mode==="text" && !m.image && !m.check){openEditor(m,el);return;}
       if(mode!=="erase"){$("placeHint").textContent="Select Erase to remove this entry.";return;}
       change(edits.filter(item=>item!==m));
     };
     $("placed").append(el);
-  }
 }
-function change(next){
+function change(next,repaint=true){
   historyStack.push({items:edits,page:sheetIndex});
   if(historyStack.length>60) historyStack.shift();
   edits=next;editVersion++;
   $("undoMark").disabled=false;
-  invalidate();paint();
+  invalidate();if(repaint)paint();
 }
 $("undoMark").onclick=()=>{
   const prev=historyStack.pop();
@@ -155,26 +164,77 @@ $("original").onclick=e=>{
   if(!extra||mode==="erase")return;
   const page=extra.pages[sheetIndex], box=$("original").getBoundingClientRect();
   const x=(e.clientX-box.left)*page.w/box.width,y=(e.clientY-box.top)*page.h/box.height;
+  if(mode==="text"){
+    const h=Number($("textSize").value);
+    const text=$("ocrLine").value;
+    $("ocrLine").value="";
+    openEditor({page:sheetIndex,x:Math.min(x,page.w-12),y:Math.max(0,Math.min(y-h/2,page.h-h)),h,text});
+    return;
+  }
   const entry={page:sheetIndex};
   if(mode==="sign"){
     if(!signature){$("signatureSection").scrollIntoView({block:"center"});return;}
     Object.assign(entry,{image:signature,w:100,h:25,x:x-50,y:y-25});
   }else{
-    const text=mode==="check"?"X":$("entryText").value.trim();
-    if(!text){$("entryText").focus();return;}
-    const h=mode==="check"?8:Number($("textSize").value);
-    const ctx=document.createElement("canvas").getContext("2d");
-    ctx.font=h+"px Arial";
-    const w=ctx.measureText(text).width;
-    Object.assign(entry,{text,w,h,x:mode==="check"?x-w/2:x,y:y-h/2});
+    Object.assign(entry,{text:"X",check:true,w:6,h:8,x:x-3,y:y-4});
   }
   if(entry.x<0||entry.y<0||entry.x+entry.w>page.w||entry.y+entry.h>page.h){
     $("placeHint").textContent="Entry exceeds the page. Move it inward or use smaller text.";return;
   }
   change([...edits,entry]);
-  if(mode==="text") $("entryText").value="";
+
   chooseMode(mode);
 };
+const measureText=document.createElement("canvas").getContext("2d");
+function openEditor(item,existing){
+  const page=extra.pages[sheetIndex];
+  const input=document.createElement("input");
+  input.type="text";
+  input.autocomplete="off";
+  input.spellcheck=false;
+  input.id="inlineText";
+  input.setAttribute("aria-label","Type on form");
+  input.value=item.text;
+  if(existing) existing.hidden=true;
+  const limit=page.w-item.x;
+  Object.assign(input.style,{left:100*item.x/page.w+"%",top:100*item.y/page.h+"%",
+    height:100*item.h/page.h+"%",fontSize:100*item.h/page.w+"cqw"});
+  measureText.font="100px Arial";
+  const width=()=>measureText.measureText(input.value).width*item.h/100;
+  function resize(){
+    input.style.width=100*Math.min(limit,Math.max(45,width()+8))/page.w+"%";
+  }
+  let cancel=false;
+  input.onclick=e=>e.stopPropagation();
+  input.oninput=resize;
+  input.onkeydown=e=>{
+    if(e.isComposing)return;
+    if(e.key==="Escape"||e.key==="Enter"){
+      e.preventDefault();
+      cancel=e.key==="Escape";
+      input.blur();
+    }
+  };
+  input.onblur=()=>{
+    input.onblur=null;
+    input.remove();
+    if(existing)existing.hidden=false;
+    if(cancel||!extra||item.page!==sheetIndex||(existing && input.value===item.text))return;
+    const text=input.value;
+    if(!existing&&!text.trim())return;
+    const factor=Math.min(1,limit/(width()||1));
+    const next={...item,text,h:item.h*factor,w:Math.min(limit,width())};
+    const items=existing ? edits.filter(m=>m!==item) : edits.slice();
+    if(text.trim())items.push(next);
+    change(items,false);
+    if(existing)existing.remove();
+    if(text.trim())paintEntry(next,page);
+  };
+  $("placed").append(input);
+  resize();
+  input.focus({preventScroll:true});
+  if(existing || item.text)input.select();
+}
 async function exportOriginal(form,items){
   const pdf=await PDFLib.PDFDocument.load(decode(form.pdf),{updateMetadata:false});
   const pages=pdf.getPages(),font=await pdf.embedFont(PDFLib.StandardFonts.Helvetica);

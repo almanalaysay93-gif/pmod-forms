@@ -4,9 +4,9 @@
 
 Sign in and choose one of 11 forms. Save before you switch forms. Switching clears the current draft.
 
-For DDRF, use the guided fields. Choose a photo, compare each highlighted value with the source, and enter handwriting manually. Check all three pages before you export. Save the PDF locally or choose an approved Google Drive destination from the system share menu.
+For DDRF, type in the highlighted spaces on the original page or select Guided fields. Choose a photo, compare each highlighted value with the source, and enter handwriting manually. Check all three pages before you export. Save the PDF locally or choose an approved Google Drive destination from the system share menu.
 
-For the other ten forms, type a value or choose a scanned line. Correct it and tap the page to place it. Zoom in for small boxes. Use Check, Signature, Erase and Undo as needed. Each signature must be placed on the page before export. Review every page.
+For the other ten forms, tap the page and type directly. Tap existing text to edit it. Press Enter to finish or Escape to cancel. You can also select a scanned line and tap the page to edit it there. Zoom in for small boxes. Use Check, Signature, Erase and Undo as needed. Each signature must be placed on the page before export. Review every page.
 
 The browser uses local character matching and PDF generation. It reads clear printed labels such as AGE and HGB. Verify all values. No cloud OCR or AI service is used. This public static site has no individual accounts or central revocation. The shared password decrypts the form package. Use only approved devices. Sign out to clear the draft.
 

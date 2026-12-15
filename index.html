@@ -7,8 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>PMOD Forms | Transplant coordinator</title>
-<link rel="stylesheet" href="style.css?v=library1">
-<script defer src="pdf-lib.min.js"></script><script defer src="local.js?v=library1"></script><script defer src="app.js?v=library1"></script><script defer src="signature.js?v=library1"></script><script defer src="library.js?v=1"></script>
+<link rel="stylesheet" href="style.css?v=overlay1">
+<script defer src="pdf-lib.min.js"></script><script defer src="local.js?v=overlay1"></script><script defer src="app.js?v=overlay1"></script><script defer src="signature.js?v=overlay1"></script><script defer src="library.js?v=overlay1"></script>
 </head>
 <body>
 <header>
@@ -97,7 +97,7 @@
 <div id="tools" class="row buttons">
 <button data-mode="text">Text</button><button data-mode="check">Check</button>
 <button data-mode="sign">Signature</button><button data-mode="erase">Erase</button></div>
-<div class="row" id="typing"><input id="entryText" aria-label="Text to place" placeholder="Type a value, then tap the form" autocomplete="off">
+<div class="row" id="typing"><label for="textSize">Text size (pt)</label>
 <select id="textSize" aria-label="Text size"><option>6</option><option>8</option><option selected>10</option><option>12</option><option>14</option></select></div>
 <div class="row"><label for="magnify">Zoom</label><input type="range" min="100" max="400" step="25" value="100" id="magnify"><output id="scaleLabel">100%</output></div>
 </div>
@@ -109,11 +109,12 @@
 <div id="pages" class="row" aria-label="Choose page">
 <button>Page 1</button><button>Page 2</button><button>Page 3</button>
 </div>
-<label for="sections">Section</label>
+<div class="row" id="paperScale"><label for="ddrfZoom">Zoom</label><input type="range" id="ddrfZoom" min="100" max="400" step="25" value="100"><output id="ddrfScale">100%</output></div>
+<label id="sectionLabel" for="sections">Section</label>
 <select id="sections"></select>
 <p id="hint">Check highlighted suggestions. Leave unknown fields blank.</p>
 <div id="entries"></div>
-<div id="sheet" hidden><img id="paper" alt="Original DDRF page with approximate entry positions"><div id="marks"></div></div>
+<div id="paperFrame"><div id="sheet" hidden><img id="paper" alt="Original DDRF page with approximate entry positions"><div id="marks"></div></div></div>
 <div class="row nav"><button id="prev">Previous</button><button id="next">Next section</button></div>
 </article>
 </div>

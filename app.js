@@ -64,7 +64,9 @@ function clearForm() {
   suggested.clear();
   removePhoto();
   invalidate();
-  if (groups.length) show(0);
+  $("ddrfZoom").value="100";
+  $("ddrfZoom").oninput();
+  if (groups.length) show(0,!extra);
 }
 function lock(message) { pack = null;
   closeLibrary();
@@ -135,25 +137,19 @@ function show(index, asPreview = false) {
   $("next").disabled = index === groups.length-1;
   $("entries").hidden = preview;
   $("sheet").hidden = !preview;
-  $("preview").textContent = preview ? "Edit entries" : "Preview page";
-  $("hint").textContent = preview ? "Approximate positions. Check the saved PDF before use." : "Check highlighted suggestions. Leave unknown fields blank.";
+  $("preview").textContent = preview ? "Guided fields" : "Type on form";
+  $("sections").hidden = $("sectionLabel").hidden = $("prev").parentElement.hidden = preview;
+  $("paperScale").hidden = $("paperFrame").hidden = !preview;
+  $("hint").textContent = preview ? "Tap a highlighted field to type or tick a box. Zoom in for small fields." : "Check highlighted suggestions. Leave unknown fields blank.";
   $("entries").replaceChildren();
   $("marks").replaceChildren();
   if (preview) {
     if (signature && group.page === 2) previewSignature();
     $("paper").src = "data:image/png;base64,"+pack.pages[group.page];
-    for (const f of fields.filter(f => f.page === group.page && values[f.id])) {
-      const mark = document.createElement("span");
-      mark.textContent = f.type === "checkbox" ? "X" : values[f.id];
-      Object.assign(mark.style,{left:f.x/5.954+"%",top:f.y/8.42+"%",width:f.w/5.954+"%",height:f.h/8.42+"%",
-        fontSize:Math.min(11,f.h*.78,f.w*1.7/mark.textContent.length)/5.954+"cqw"});
-      $("marks").append(mark);
-    }
-    return;
   }
   let culture;
-  for (const f of group.items) {
-    const optional = group.title === "Other diagnostic tests" && f.id.startsWith("blood_culture_");
+  for (const f of preview ? fields.filter(f=>f.page===group.page) : group.items) {
+    const optional = !preview && group.title === "Other diagnostic tests" && f.id.startsWith("blood_culture_");
     if (optional && !culture) {
       culture = document.createElement("details");
       culture.className = "culture";
@@ -180,6 +176,16 @@ function show(index, asPreview = false) {
     }
     if (suggested.has(f.id)) label.classList.add("suggested");
     input.dataset.id = f.id;
+    if (preview) {
+      input.className = "onPaper";
+      input.setAttribute("aria-label",f.label);
+      input.title=f.label;
+      Object.assign(input.style,{left:f.x/5.954+"%",top:f.y/8.42+"%",width:f.w/5.954+"%",height:f.h/8.42+"%"});
+      input.classList.toggle("unverified",suggested.has(f.id));
+      input.onkeydown=e=>{if(e.key==="Enter" && !e.isComposing) input.blur();};
+      $("marks").append(input);
+      fitField(input,f);
+    }
     input.autocomplete = "off";
     input.oninput = () => {
       if (check && input.checked) {
@@ -195,7 +201,7 @@ function show(index, asPreview = false) {
         for (const id of exclusive.find(ids => ids.includes(f.id)) || []) {
           if (id === f.id) continue;
           delete values[id];
-          const other = $("entries").querySelector('[data-id="'+id+'"]');
+          const other = $(preview?"marks":"entries").querySelector('[data-id="'+id+'"]');
           if (other) other.checked = false;
         }
       }
@@ -204,10 +210,17 @@ function show(index, asPreview = false) {
       else delete values[f.id];
       suggested.delete(f.id);
       label.classList.remove("suggested");
+      if (preview) {
+        input.classList.remove("unverified");
+        fitField(input,f);
+        invalidate();
+        return;
+      }
       const n = group.items.filter(item => suggested.has(item.id)).length;
       $("sections").selectedOptions[0].textContent = group.title+(n ? " • "+n+" suggestions" : "");
       invalidate();
     };
+    if (preview) continue;
     if (optional && values[f.id]) culture.open = true;
     (optional ? culture : $("entries")).append(label);
   }
@@ -255,7 +268,7 @@ $("upload").onchange = $("camera").onchange = async event => {
       added.push(f);
     }
     $("scan").textContent = added.length ? added.length+" suggestions added. Check each highlighted entry." : "No new matches. Compare the photo and enter details manually.";
-    if (added.length) show(groups.findIndex(g => g.items.includes(added[0])));
+    if (added.length) show(groups.findIndex(g => g.items.includes(added[0])),preview);
   } catch(error) {
     if (serial === token) $("scan").textContent = error.message;
   } finally {
@@ -266,10 +279,6 @@ $("saveAs").hidden = !window.showSaveFilePicker;
 $("save").onclick = $("saveAs").onclick = $("share").onclick = async event => {
   const chooseFolder = event.currentTarget === $("saveAs");
   const share = event.currentTarget === $("share");
-  if(extra && $("entryText").value.trim()){
-    $("status").textContent="Place the typed text on the page or clear the text box before export.";
-    return;
-  }
   const token = serial;
   const snapshot = JSON.stringify(values);
   const documentVersion = editVersion;
@@ -312,3 +321,15 @@ $("save").onclick = $("saveAs").onclick = $("share").onclick = async event => {
 
 
 
+
+const measureField=document.createElement("canvas").getContext("2d");
+function fitField(el,f){
+  if (f.type==="checkbox") return;
+  measureField.font="100px Arial";
+  const width=measureField.measureText(el.value).width/100;
+  el.style.fontSize=Math.max(4,Math.min(10,f.h/1.38,f.w/(width||1)))/5.954+"cqw";
+}
+$("ddrfZoom").oninput=()=>{
+  $("ddrfScale").textContent=$("ddrfZoom").value+"%";
+  $("sheet").style.width=$("ddrfZoom").value+"%";
+};

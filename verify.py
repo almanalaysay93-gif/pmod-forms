@@ -42,6 +42,12 @@ with sync_playwright() as p:
         print(width,page.inner_text("#scan"),page.evaluate("values"),page.locator("#raw").text_content())
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert page.evaluate("Object.keys(values).length")==5
+        page.fill('#marks [data-id="nationality"]',"Demo")
+        page.check('#marks [data-id="female"]')
+        page.check('#marks [data-id="male"]')
+        assert not page.is_checked('#marks [data-id="female"]')
+        page.click("#preview")
+        assert page.input_value('#entries [data-id="nationality"]')=="Demo"
         page.locator("#pages button").nth(2).click()
         page.select_option("#sections",label="Other diagnostic tests")
         assert not page.locator(".culture").evaluate("el=>el.open")
@@ -70,6 +76,7 @@ with sync_playwright() as p:
             page.click("#save")
         doc=pdf.open(stream=d.value.path().read_bytes(),filetype="pdf")
         assert len(doc)==3 and "JUAN CRUZ" in doc[0].get_text()
+        assert "Demo" in doc[0].get_text()
         assert doc[2].get_text().count("Test123")==1
         assert "Provider signature" in doc[2].get_text()
         assert any(abs(i["bbox"][1]-755)<1 for i in doc[2].get_image_info())

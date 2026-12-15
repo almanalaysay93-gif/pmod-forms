@@ -100,3 +100,20 @@ h2{font-size:1.13rem}
 #placed>*:hover{outline:2px solid #117161}
 #ocrLine{margin:10px 0}
 @media(max-width:850px){#placement{order:2}#library{max-width:100%}.layout{grid-template-columns:minmax(0,1fr)}}
+#ddrfPanel{min-width:0}
+#paperFrame{overflow:auto;max-height:74vh;border:1px solid var(--line)}
+#ddrfScale{min-width:48px}
+#sheet .onPaper,#original #inlineText{
+  position:absolute;display:block;min-height:0;min-width:0;margin:0;border:0;border-radius:0;padding:0;
+  color:#081c3b;line-height:1;font-family:Arial,sans-serif;background:#119a9020;
+  outline:1px solid #11716155;box-shadow:none
+}
+#sheet .onPaper[type=checkbox]{appearance:none;cursor:pointer}
+#sheet .onPaper[type=checkbox]:checked{background:linear-gradient(45deg,transparent 41%,#081c3b 42% 58%,transparent 59%),linear-gradient(-45deg,transparent 41%,#081c3b 42% 58%,transparent 59%)}
+#sheet .onPaper.unverified{background-color:#ffe08bbd}
+#sheet .onPaper:focus,#original #inlineText{z-index:2;outline:2px solid #06766b;background-color:#faffff}
+#sheet .onPaper:hover{outline:1px solid #06766b}
+#placed .editable,#original.textMode{cursor:text}
+#placed .editable[hidden]{display:none}
+#inlineText{cursor:text}
+#typing{margin-top:8px}
