@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>PMOD Forms | Transplant coordinator</title>
-<link rel="stylesheet" href="style.css?v=overlay1">
+<link rel="stylesheet" href="style.css?v=phone1">
 <script type="module" src="boot.js?v=wasm1"></script>
 </head>
 <body>
@@ -54,7 +54,7 @@
 <div class="title"><h1 id="formTitle">Deceased Donor Registration Form</h1><button id="reset">Clear form</button></div>
 <div class="layout">
 <aside>
-<section class="panel">
+<section class="panel" id="photoPanel">
 <div class="row"><h2>Source photo</h2><button id="remove" hidden class="plain">Remove</button></div>
 <p>Use one clear, upright photo at a time. Enter handwriting manually.</p>
 <div class="row buttons">
@@ -70,7 +70,7 @@
 <details><summary>Read text</summary><pre id="raw"></pre></details>
 </div>
 </section>
-<section class="panel">
+<section class="panel" id="signPanel">
 <div id="signatureSection">
 <h2>Provider signature (optional)</h2>
 <small>Draw in the box or upload a cropped signature. It appears below Provider Information on page 3.</small>
@@ -79,6 +79,8 @@
 <div class="row"><button id="uploadSignature">Upload signature</button><button id="clearSignature" disabled>Clear signature</button></div>
 <small role="status" id="signatureStatus"></small>
 </div>
+</section>
+<section class="panel" id="savePanel">
 <h2>Save form</h2>
 <p id="count"></p><button class="plain" id="jump" hidden>Go to next suggestion</button>
 <label class="check"><input type="checkbox" id="review">I checked all entries against the source.</label>

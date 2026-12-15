@@ -66,9 +66,16 @@ summary{cursor:pointer;color:var(--teal);padding:8px 0}
 .panel{padding:16px}
 .layout{gap:0}
 aside{display:contents}
-aside section:nth-child(2){order:3}
 .title{margin:16px 0}
 .title h1{font-size:1.23rem}
+}
+@media(max-width:850px){
+#photoPanel{order:1}#placement{order:2}#ddrfPanel{order:3}#signPanel{order:4}
+#savePanel{order:5;position:sticky;bottom:0;z-index:5;margin:0 -4vw;padding:12px 4vw calc(14px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;box-shadow:0 -10px 28px #103f3522;background:white}
+#savePanel h2,#savePanel>small{display:none}
+#savePanel #count{margin:0 0 8px}
+#work{padding-bottom:190px}
+#paperFrame{max-height:none}
 }
 @media(max-width:560px){
 #entries{grid-template-columns:1fr;gap:12px}
@@ -82,7 +89,6 @@ h2{font-size:1.13rem}
 .culture summary{font-weight:600}
 .culture label{display:block;margin-top:12px}
 #signaturePad{display:block;width:100%;aspect-ratio:4/1;touch-action:none;background:white;outline:1px solid #92b1ab;border-radius:6px;cursor:crosshair;margin:14px 0}
-#signatureSection{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:18px}
 #signatureStatus{display:block;margin-top:8px}
 
 #library{margin-top:22px;max-width:760px}
