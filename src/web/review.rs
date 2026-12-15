@@ -589,7 +589,8 @@ async fn scan_photo(
         .0;
     let green: Vec<u8> = pixels.chunks_exact(4).map(|p| p[1]).collect();
     let blurred = ocr::blur(&green, width as usize);
-    let (mask, rows) = ocr::ink_mask(&green, &blurred, width as usize);
+    let (mut mask, _) = ocr::ink_mask(&green, &blurred, width as usize);
+    let rows = ocr::strip_rules(&mut mask, width as usize);
     let glyphs = ocr::Glyphs {
         labels: &pack.labels,
         ratios: &pack.ratios,

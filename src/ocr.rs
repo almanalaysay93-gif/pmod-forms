@@ -57,6 +57,32 @@ pub fn ink_mask(green: &[u8], blurred: &[u8], w: usize) -> (Vec<u8>, Vec<u8>) {
     (mask, rows)
 }
 
+/// Remove printed table rules before reading. Same thresholds as `ocr.py`:
+/// vertical runs of at least `max(60, w / 6)` pixels first, then horizontal runs
+/// of at least `max(60, h / 6)` pixels. Returns the row bands of the cleaned mask.
+pub fn strip_rules(mask: &mut [u8], w: usize) -> Vec<u8> {
+    let h = mask.len() / w;
+    clear_long_runs(mask, w, h, false, (w / 6).max(60));
+    clear_long_runs(mask, w, h, true, (h / 6).max(60));
+    (0..h).map(|y| u8::from(mask[y * w..(y + 1) * w].iter().any(|&m| m != 0))).collect()
+}
+
+/// Zero every run of set pixels at least `min_len` long along rows or columns.
+fn clear_long_runs(mask: &mut [u8], w: usize, h: usize, horizontal: bool, min_len: usize) {
+    let (outer, inner) = if horizontal { (h, w) } else { (w, h) };
+    for o in 0..outer {
+        let index = |i: usize| if horizontal { o * w + i } else { i * w + o };
+        let line: Vec<u8> = (0..inner).map(|i| mask[index(i)]).collect();
+        for (start, end) in runs(&line) {
+            if end - start >= min_len {
+                for i in start..end {
+                    mask[index(i)] = 0;
+                }
+            }
+        }
+    }
+}
+
 /// Separable box blur, three passes, radius 8. Approximates the canvas
 /// `blur(9px)` filter. Edges clamp. This is an assumption, not a measured match.
 pub fn blur(src: &[u8], w: usize) -> Vec<u8> {
@@ -352,5 +378,33 @@ mod tests {
         let (mask, rows) = ink_mask(&green, &blurred, 2);
         assert_eq!(mask, vec![0, 0, 1, 0]);
         assert_eq!(rows, vec![0, 1]);
+    }
+
+    #[test]
+    fn strip_rules_removes_long_rules_and_keeps_text() {
+        let (w, h) = (60usize, 60usize);
+        let mut mask = vec![0u8; w * h];
+        for x in 0..w {
+            mask[5 * w + x] = 1;
+            mask[50 * w + x] = 1;
+        }
+        for x in 20..24 {
+            mask[30 * w + x] = 1;
+        }
+        let rows = strip_rules(&mut mask, w);
+        assert_eq!(mask.iter().filter(|&&m| m != 0).count(), 4);
+        assert_eq!(runs(&rows), vec![(30, 31)]);
+    }
+
+    #[test]
+    fn strip_rules_removes_long_vertical_rule() {
+        let (w, h) = (60usize, 60usize);
+        let mut mask = vec![0u8; w * h];
+        for y in 0..h {
+            mask[y * w + 3] = 1;
+        }
+        let rows = strip_rules(&mut mask, w);
+        assert_eq!(mask.iter().filter(|&&m| m != 0).count(), 0);
+        assert!(rows.iter().all(|&r| r == 0));
     }
 }
