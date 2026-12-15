@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
-<title>PMOD Forms | DDRF</title>
-<link rel="stylesheet" href="style.css?v=sig1">
-<script defer src="pdf-lib.min.js"></script><script defer src="local.js?v=sig1"></script><script defer src="app.js?v=sig1"></script><script defer src="signature.js?v=1"></script>
+<title>PMOD Forms | Transplant coordinator</title>
+<link rel="stylesheet" href="style.css?v=library1">
+<script defer src="pdf-lib.min.js"></script><script defer src="local.js?v=library1"></script><script defer src="app.js?v=library1"></script><script defer src="signature.js?v=library1"></script><script defer src="library.js?v=1"></script>
 </head>
 <body>
 <header>
@@ -33,9 +33,9 @@
 <path stroke="#90ce89" stroke-width="8" d="M147 83h74"/>
 <circle fill="#aee596" cx="226" cy="152" r="26"/><path d="m214 152 8 8 16-17" fill="none" stroke="#084944" stroke-width="5" stroke-linecap="round"/>
 </svg>
-<div class="eyebrow">Donor registration</div>
-<h1>Deceased Donor Registration Form</h1>
-<p>Read printed details from a photo, check each entry and save the original three-page form.</p>
+<div class="eyebrow">Transplant coordination</div>
+<h1>PMOD Forms</h1>
+<p>Choose from 11 registration, consent and eye bank forms. Review your entries and save the completed PDF.</p>
 </div>
 <form id="login" autocomplete="off">
 <h2>Coordinator access</h2>
@@ -49,7 +49,9 @@
 </form>
 </section>
 <section id="work" hidden>
-<div class="title"><h1>Deceased Donor Registration Form</h1><button id="reset">Clear form</button></div>
+<div id="library"><label for="formPicker">Choose a form</label>
+<select id="formPicker"></select><span id="loadState" role="status"></span></div>
+<div class="title"><h1 id="formTitle">Deceased Donor Registration Form</h1><button id="reset">Clear form</button></div>
 <div class="layout">
 <aside>
 <section class="panel">
@@ -62,7 +64,7 @@
 <input id="camera" type="file" accept="image/*" capture="environment" hidden>
 <input id="upload" type="file" accept="image/*" hidden>
 <p id="scan" role="status">Maximum 12 MB. New photos replace the preview. Entries stay in the form.</p>
-<div id="source" hidden>
+<div id="source" hidden><select id="ocrLine" aria-label="Choose a scanned line" hidden></select>
 <div class="photo"><img id="photo" alt="Current source document"></div>
 <button id="zoom" class="plain">Zoom photo</button>
 <details><summary>Read text</summary><pre id="raw"></pre></details>
@@ -88,7 +90,21 @@
 <p id="status" role="status"></p>
 </section>
 </aside>
-<article class="panel">
+<article id="placement" class="panel" hidden>
+<div class="row"><h2>Fill the original form</h2><button id="undoMark">Undo</button></div>
+<div id="pageList" class="row buttons"></div>
+<div class="controls">
+<div id="tools" class="row buttons">
+<button data-mode="text">Text</button><button data-mode="check">Check</button>
+<button data-mode="sign">Signature</button><button data-mode="erase">Erase</button></div>
+<div class="row" id="typing"><input id="entryText" aria-label="Text to place" placeholder="Type a value, then tap the form" autocomplete="off">
+<select id="textSize" aria-label="Text size"><option>6</option><option>8</option><option selected>10</option><option>12</option><option>14</option></select></div>
+<div class="row"><label for="magnify">Zoom</label><input type="range" min="100" max="400" step="25" value="100" id="magnify"><output id="scaleLabel">100%</output></div>
+</div>
+<p id="placeHint" role="status"></p>
+<div id="scrollPage"><div id="original"><img id="backgroundPage" draggable="false" alt="Selected blank form"><div id="placed"></div></div></div>
+</article>
+<article id="ddrfPanel" class="panel">
 <div class="row"><h2>Review entries</h2><button id="preview">Preview page</button></div>
 <div id="pages" class="row" aria-label="Choose page">
 <button>Page 1</button><button>Page 2</button><button>Page 3</button>

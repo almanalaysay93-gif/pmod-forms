@@ -4,7 +4,7 @@ const ink = pad.getContext("2d");
 let signature = "", stroke = null, revision = 0;
 function signatureChanged(message) {
   revision++;
-  $("signatureStatus").textContent = message;
+  $("signatureStatus").textContent = extra && message ? (signature ? "Select Signature and tap the form to place it." : message) : message;
   $("clearSignature").disabled = !signature;
   invalidate();
   if (preview && groups[current]?.page === 2) show(current,true);

@@ -30,6 +30,7 @@ $("login").onsubmit = async event => {
     groups.sort((a,b) => a.page-b.page);
     $("work").hidden = $("exit").hidden = false;
     $("gate").hidden = true;
+    initLibrary();
     clearForm();
   } catch(error) {
     $("loginError").textContent = error.message;
@@ -49,12 +50,15 @@ function removePhoto() {
   $("photo").classList.remove("large");
   $("zoom").textContent = "Zoom photo";
   $("raw").textContent = "";
+  $("ocrLine").replaceChildren();
+  $("ocrLine").hidden=true;
   $("source").hidden = $("remove").hidden = true;
   $("scan").textContent = "Maximum 12 MB. New photos replace the preview. Entries stay in the form.";
   pending = false;
   update();
 }
 function clearForm() {
+  resetPlacements();
   values = {};
   resetSignature();
   suggested.clear();
@@ -63,6 +67,7 @@ function clearForm() {
   if (groups.length) show(0);
 }
 function lock(message) { pack = null;
+  closeLibrary();
   clearTimeout(timer);
   groups = [];
   fields = [];
@@ -88,7 +93,7 @@ $("reset").onclick = () => {
 };
 window.addEventListener("pagehide", () => lock(""));
 function update() {
-  const count = Object.keys(values).length;
+  const count = extra ? edits.length : Object.keys(values).length;
   $("jump").hidden = !suggested.size;
   $("count").textContent = count+" entries • "+suggested.size+" highlighted suggestions";
   $("save").disabled = $("saveAs").disabled = $("share").disabled = !count || !$("review").checked || pending;
@@ -240,6 +245,7 @@ $("upload").onchange = $("camera").onchange = async event => {
     const result = await api("/ocr",file);
     if (serial !== token) return;
     $("raw").textContent = result.text || "No printed text found.";
+    if (extra) { importLines(result.text); return; }
     const added = [];
     for (const f of fields) {
       const candidate = result.values[f.id];
@@ -260,15 +266,20 @@ $("saveAs").hidden = !window.showSaveFilePicker;
 $("save").onclick = $("saveAs").onclick = $("share").onclick = async event => {
   const chooseFolder = event.currentTarget === $("saveAs");
   const share = event.currentTarget === $("share");
+  if(extra && $("entryText").value.trim()){
+    $("status").textContent="Place the typed text on the page or clear the text box before export.";
+    return;
+  }
   const token = serial;
   const snapshot = JSON.stringify(values);
+  const documentVersion = editVersion;
   const signedRevision = revision;
   $("status").textContent = "Preparing PDF…";
   try {
     if (!exportFile) {
-      const blob = await api("/pdf",{values,reviewed:true});
-      if (signedRevision !== revision || serial !== token || snapshot !== JSON.stringify(values) || !$("review").checked) return;
-      exportFile = new File([blob],"DDRF.pdf",{type:"application/pdf"});
+      const blob = extra ? await exportOriginal(extra,edits.slice()) : await api("/pdf",{values,reviewed:true});
+      if (documentVersion !== editVersion || signedRevision !== revision || serial !== token || snapshot !== JSON.stringify(values) || !$("review").checked) return;
+      exportFile = new File([blob],extra ? extra.code+".pdf" : "DDRF.pdf",{type:"application/pdf"});
     }
     if (share) {
       if (!navigator.canShare?.({files:[exportFile]})) throw Error("Sharing unavailable. Use Save PDF and choose your Drive folder.");
@@ -277,7 +288,7 @@ $("save").onclick = $("saveAs").onclick = $("share").onclick = async event => {
     } else {
       if (chooseFolder) {
         const handle = await window.showSaveFilePicker({
-          suggestedName:"DDRF.pdf", types:[{description:"PDF document",accept:{"application/pdf":[".pdf"]}}]
+          suggestedName:exportFile.name, types:[{description:"PDF document",accept:{"application/pdf":[".pdf"]}}]
         });
         if (serial !== token || !exportFile || !$("review").checked) return;
         const writer = await handle.createWritable();
@@ -288,7 +299,7 @@ $("save").onclick = $("saveAs").onclick = $("share").onclick = async event => {
       }
       const link = document.createElement("a");
       link.href = URL.createObjectURL(exportFile);
-      link.download = "DDRF.pdf";
+      link.download = exportFile.name;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href),30000);
       $("status").textContent = "Download requested. Check the saved PDF.";
