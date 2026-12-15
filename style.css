@@ -109,7 +109,7 @@ h2{font-size:1.13rem}
 #ocrLine{margin:10px 0}
 @media(max-width:850px){#placement{order:2}#library{max-width:100%}.layout{grid-template-columns:minmax(0,1fr)}}
 #ddrfPanel{min-width:0}
-#paperFrame{overflow:auto;max-height:74vh;border:1px solid var(--line)}
+#paperFrame{overflow-x:auto;overflow-y:hidden;border:1px solid var(--line)}
 #ddrfScale{min-width:48px}
 #sheet .onPaper,#original #inlineText{
   position:absolute;display:block;min-height:0;min-width:0;margin:0;border:0;border-radius:0;padding:0;
