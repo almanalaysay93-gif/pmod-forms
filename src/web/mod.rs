@@ -342,7 +342,8 @@ pub fn clear_form(app: &Shared) {
     app.st.borrow_mut().suggested.clear();
     review::remove_photo(app);
     invalidate(app);
-    review::reset_zoom();
+    el::<HtmlInputElement>("ddrfZoom").set_value("100");
+    review::zoom_changed();
     let (has_groups, preview) = {
         let st = app.st.borrow();
         (!st.groups.is_empty(), st.extra.is_none())
