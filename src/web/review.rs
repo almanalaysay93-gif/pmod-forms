@@ -23,6 +23,7 @@ const MAX_PHOTOS: usize = 10;
 const SCAN_HINT: &str = "Maximum 12 MB each, 10 photos. New photos join the list. Entries stay in the form.";
 
 pub fn wire(app: &Shared) {
+    reset_zoom();
     bind(app, &el::<HtmlInputElement>("review"), "change", |app, _| update(app));
     bind(app, &el::<HtmlElement>("jump"), "click", |app, _| jump(app));
     bind(app, &el::<HtmlElement>("prev"), "click", |app, _| step(app, -1));
@@ -84,6 +85,17 @@ pub fn section_label(st: &State, group: &Group) -> String {
     } else {
         format!("{} • {count} suggestions", group.title)
     }
+}
+
+/// Start the sheet at 200% on phones so the text reads without zooming.
+pub fn reset_zoom() {
+    let narrow = window()
+        .inner_width()
+        .ok()
+        .and_then(|width| width.as_f64())
+        .is_some_and(|width| width <= 850.0);
+    el::<HtmlInputElement>("ddrfZoom").set_value(if narrow { "200" } else { "100" });
+    zoom_changed();
 }
 
 pub fn zoom_changed() {

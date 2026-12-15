@@ -78,7 +78,6 @@ aside{display:contents}
 #savePanel h2,#savePanel>small{display:none}
 #savePanel #count{margin:0 0 8px}
 #work{padding-bottom:190px}
-#paperFrame{max-height:none}
 }
 @media(max-width:560px){
 #entries{grid-template-columns:1fr;gap:12px}
