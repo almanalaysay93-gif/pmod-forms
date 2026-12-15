@@ -46,7 +46,15 @@ with sync_playwright() as p:
         page.check('#marks [data-id="female"]')
         page.check('#marks [data-id="male"]')
         assert not page.is_checked('#marks [data-id="female"]')
+        page.locator("#pages button").nth(1).click()
+        assert page.locator('#marks [data-id="standard_donor"]').count()==1
+        assert page.locator('#marks [data-id="wbc_1"]').count()==0
+        page.locator("#pages button").nth(2).click()
+        page.fill('#marks [data-id="wbc_1"]',"6789")
+        assert page.input_value('#marks [data-id="hgb_1"]')=="12.5"
+        page.locator("#pages button").first.click()
         page.click("#preview")
+        page.select_option("#sections",index=1)
         assert page.input_value('#entries [data-id="nationality"]')=="Demo"
         page.locator("#pages button").nth(2).click()
         page.select_option("#sections",label="Other diagnostic tests")
@@ -76,6 +84,13 @@ with sync_playwright() as p:
             page.click("#save")
         doc=pdf.open(stream=d.value.path().read_bytes(),filetype="pdf")
         assert len(doc)==3 and "JUAN CRUZ" in doc[0].get_text()
+        assert not doc[0].search_for("CLINICAL PROFILE")
+        assert doc[1].search_for("CLINICAL PROFILE")[0].y1 < doc[1].search_for("Donor Classification")[0].y0
+        assert not doc[1].search_for("Hematology")
+        assert doc[2].search_for("Hematology")[0].y1 < doc[2].search_for("WBC")[0].y0
+        for name,value in [("WBC","6789"),("Hgb","12.5")]:
+            label=doc[2].search_for(name)[0]
+            assert any(148<r.x0<198 and abs(r.y0-label.y0)<3 for r in doc[2].search_for(value))
         assert "Demo" in doc[0].get_text()
         assert doc[2].get_text().count("Test123")==1
         assert "Provider signature" in doc[2].get_text()

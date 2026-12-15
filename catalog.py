@@ -2,6 +2,7 @@
 from pathlib import Path
 import json, base64, secrets
 import pymupdf
+from pagination import checklist
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 FORMS = [
@@ -26,6 +27,8 @@ def package(folder):
     for code,prefix,title in FORMS:
         path,=folder.glob(prefix+"*.pdf")
         raw=path.read_bytes()
+        if code=="TOD-F10":
+            raw=checklist(raw)
         pages=[]
         with pymupdf.open(stream=raw,filetype="pdf") as doc:
             for page in doc:

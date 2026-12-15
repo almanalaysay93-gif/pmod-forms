@@ -36,7 +36,9 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert page.locator("#placed [data-index]").count()==0 and page.locator("#clearSignature").is_disabled()
         original=pdf.open(next(src.glob(prefix+"*.pdf")))
-        for j in range(len(original)):
+        expected=1 if code=="TOD-F10" else len(original)
+        assert page.locator("#pageList button").count()==expected
+        for j in range(expected):
             page.locator("#pageList button").nth(j).click()
             page.locator("#backgroundPage").evaluate("img => img.decode()")
             page.click('[data-mode=text]')
@@ -60,12 +62,16 @@ with sync_playwright() as p:
         with page.expect_download() as download:
             page.click("#save")
         out=pdf.open(stream=download.value.path().read_bytes(),filetype="pdf")
-        assert len(out)==len(original)
-        for j,op in enumerate(original):
+        assert len(out)==expected
+        if code=="TOD-F10":
+            assert len(out[0].search_for("Date:"))==len(original[0].search_for("Date:"))+2
+            assert "Page 2 of 1" not in out[0].get_text()
+        for j in range(expected):
+            op=original[j]
             assert out[j].rect==op.rect
             assert "Sample123" in out[j].get_text()
             assert op.get_text().strip() in out[j].get_text()
-        assert len(out[-1].get_image_info())>len(original[-1].get_image_info())
+        assert len(out[-1].get_image_info())>len(original[expected-1].get_image_info())
         assert not errors,errors
         print(code,len(out),"passed")
     page.select_option("#formPicker","")
