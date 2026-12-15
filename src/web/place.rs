@@ -123,7 +123,7 @@ async fn on_picker_change(app: Shared) {
         .unwrap_or_default();
     let dirty = {
         let st = app.st.borrow();
-        !st.edits.is_empty() || !st.values.is_empty() || st.signature.is_some() || st.photo_url.is_some()
+        !st.edits.is_empty() || !st.values.is_empty() || st.signature.is_some() || !st.photo_urls.is_empty()
     };
     if dirty && !confirm("Switch forms and clear this draft? Save your PDF first if you need a copy.") {
         picker.set_value(&previous);

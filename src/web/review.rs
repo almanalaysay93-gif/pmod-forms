@@ -19,7 +19,8 @@ const PHOTO_LIMIT: f64 = 12.0 * 1024.0 * 1024.0;
 const READ_LIMIT: f64 = 2000.0;
 const READER_MISSING: &str = "Photo reading is unavailable. Enter details manually.";
 const READER_FAILED: &str = "Photo reading failed. Enter details manually.";
-const SCAN_HINT: &str = "Maximum 12 MB. New photos replace the preview. Entries stay in the form.";
+const MAX_PHOTOS: usize = 10;
+const SCAN_HINT: &str = "Maximum 12 MB each, 10 photos. New photos join the list. Entries stay in the form.";
 
 pub fn wire(app: &Shared) {
     bind(app, &el::<HtmlInputElement>("review"), "change", |app, _| update(app));
@@ -55,8 +56,8 @@ pub fn wire(app: &Shared) {
     });
     bind(app, &el::<HtmlElement>("capture"), "click", |_, _| el::<HtmlElement>("camera").click());
     bind(app, &el::<HtmlElement>("browse"), "click", |_, _| el::<HtmlElement>("upload").click());
-    bind(app, &el::<HtmlInputElement>("upload"), "change", |app, _| on_photo(app, el("upload")));
-    bind(app, &el::<HtmlInputElement>("camera"), "change", |app, _| on_photo(app, el("camera")));
+    bind(app, &el::<HtmlInputElement>("upload"), "change", |app, _| on_photos(app, el("upload")));
+    bind(app, &el::<HtmlInputElement>("camera"), "change", |app, _| on_photos(app, el("camera")));
     bind(app, &el::<HtmlInputElement>("ddrfZoom"), "input", |_, _| zoom_changed());
     bind(app, &el::<HtmlElement>("entries"), "input", |app, e| on_field_event(app, e, false));
     bind(app, &el::<HtmlElement>("marks"), "input", |app, e| on_field_event(app, e, true));
@@ -464,15 +465,16 @@ fn preview_signature(app: &Shared) {
     marks.append_child(&caption).ok();
 }
 
-/// Clear the photo and its status. Stale scans compare against `serial`.
+/// Clear every photo, its thumbnails and its status. Stale reads compare against `serial`.
 pub fn remove_photo(app: &Shared) {
-    let url = {
+    let urls = {
         let mut st = app.st.borrow_mut();
         st.serial += 1;
-        st.pending = false;
-        st.photo_url.take()
+        st.reading = 0;
+        st.read_text.clear();
+        std::mem::take(&mut st.photo_urls)
     };
-    if let Some(url) = url {
+    for url in urls {
         let _ = Url::revoke_object_url(&url);
     }
     let photo = el::<HtmlElement>("photo");
@@ -480,6 +482,7 @@ pub fn remove_photo(app: &Shared) {
     let _ = photo.class_list().remove_1("large");
     set_text("zoom", "Zoom photo");
     set_text("raw", "");
+    clear(&el::<HtmlElement>("thumbs"));
     clear(&el::<HtmlElement>("ocrLine"));
     set_hidden("ocrLine", true);
     set_hidden("source", true);
@@ -488,69 +491,132 @@ pub fn remove_photo(app: &Shared) {
     update(app);
 }
 
-fn on_photo(app: &Shared, input: HtmlInputElement) {
-    let file = input.files().and_then(|files| files.get(0));
+/// Add the chosen photos to the list, then read each one in turn.
+fn on_photos(app: &Shared, input: HtmlInputElement) {
+    let files: Vec<web_sys::File> = input
+        .files()
+        .map(|list| (0..list.length()).filter_map(|index| list.get(index)).collect())
+        .unwrap_or_default();
     input.set_value("");
-    let Some(file) = file else {
-        return;
-    };
-    if file.size() > PHOTO_LIMIT {
-        set_text("scan", "Choose a photo under 12 MB.");
+    if files.is_empty() {
         return;
     }
-    remove_photo(app);
-    let token = app.st.borrow().serial;
-    let blob: &Blob = file.as_ref();
-    let Ok(url) = Url::create_object_url_with_blob(blob) else {
-        set_text("scan", "Use a clear JPEG or PNG photo.");
+    if app.st.borrow().photo_urls.len() + files.len() > MAX_PHOTOS {
+        set_text("scan", &format!("Up to {MAX_PHOTOS} photos per form. Remove some first."));
         return;
+    }
+    if files.iter().any(|file| file.size() > PHOTO_LIMIT) {
+        set_text("scan", "Choose photos under 12 MB.");
+        return;
+    }
+    let mut urls: Vec<String> = Vec::with_capacity(files.len());
+    for file in &files {
+        let blob: &Blob = file.as_ref();
+        let Ok(url) = Url::create_object_url_with_blob(blob) else {
+            for url in &urls {
+                let _ = Url::revoke_object_url(url);
+            }
+            set_text("scan", "Use clear JPEG or PNG photos.");
+            return;
+        };
+        urls.push(url);
+    }
+    let token = {
+        let mut st = app.st.borrow_mut();
+        st.reading += files.len();
+        st.photo_urls.extend(urls.iter().cloned());
+        st.serial
     };
-    app.st.borrow_mut().photo_url = Some(url.clone());
-    el::<HtmlImageElement>("photo").set_src(&url);
+    el::<HtmlImageElement>("photo").set_src(&urls[0]);
     set_hidden("source", false);
     set_hidden("remove", false);
-    app.st.borrow_mut().pending = true;
+    render_thumbs(app);
     invalidate(app);
     set_text("scan", "Reading printed text…");
-    spawn_local(read_photo(app.clone(), file, token));
+    spawn_local(read_photos(app.clone(), files, token));
 }
 
-async fn read_photo(app: Shared, file: web_sys::File, token: u64) {
+/// Rebuild the thumbnail strip. A tap shows that photo in the preview.
+fn render_thumbs(app: &Shared) {
+    let urls = app.st.borrow().photo_urls.clone();
+    let strip = el::<HtmlElement>("thumbs");
+    clear(&strip);
+    for (index, url) in urls.into_iter().enumerate() {
+        let button: HtmlElement = make("button");
+        set_attr(&button, "type", "button");
+        set_attr(&button, "aria-label", &format!("Show photo {}", index + 1));
+        let image: HtmlImageElement = make("img");
+        image.set_src(&url);
+        image.set_alt("");
+        button.append_child(&image).ok();
+        listen(&button, "click", move |_| el::<HtmlImageElement>("photo").set_src(&url));
+        strip.append_child(&button).ok();
+    }
+}
+
+async fn read_photos(app: Shared, files: Vec<web_sys::File>, token: u64) {
     touch_session(&app);
     let pack = app.st.borrow().pack.clone();
-    let outcome = match pack {
-        Some(pack) => {
-            let blob: &Blob = file.as_ref();
-            scan_photo(blob, &pack).await
+    let extra = app.st.borrow().extra.is_some();
+    let mut added = 0;
+    let mut failure: Option<String> = None;
+    for file in files {
+        if app.st.borrow().serial != token {
+            return;
         }
-        None => Err("Please sign in.".to_string()),
-    };
+        let outcome = match &pack {
+            Some(pack) => {
+                let blob: &Blob = file.as_ref();
+                scan_photo(blob, pack).await
+            }
+            None => Err("Please sign in.".to_string()),
+        };
+        if app.st.borrow().serial != token {
+            return;
+        }
+        match outcome {
+            Ok((text, values)) => {
+                if !text.is_empty() {
+                    let mut st = app.st.borrow_mut();
+                    if !st.read_text.is_empty() {
+                        st.read_text.push('\n');
+                    }
+                    st.read_text.push_str(&text);
+                }
+                if !extra {
+                    added += apply_suggestions(&app, &values);
+                }
+            }
+            Err(message) => failure = Some(message),
+        }
+        {
+            let mut st = app.st.borrow_mut();
+            st.reading = st.reading.saturating_sub(1);
+        }
+        update(&app);
+    }
     if app.st.borrow().serial != token {
         return;
     }
-    match outcome {
-        Ok((text, values)) => {
-            set_text(
-                "raw",
-                if text.is_empty() {
-                    "No printed text found."
-                } else {
-                    &text
-                },
-            );
-            let extra = app.st.borrow().extra.is_some();
-            if extra {
-                place::import_lines(&app, &text);
-            } else {
-                apply_suggestions(&app, &values);
-            }
-        }
-        Err(message) => set_text("scan", &message),
+    invalidate(&app);
+    let read_text = app.st.borrow().read_text.clone();
+    let shown = if read_text.is_empty() {
+        "No printed text found."
+    } else {
+        read_text.as_str()
+    };
+    set_text("raw", shown);
+    if extra {
+        place::import_lines(&app, &read_text);
+        return;
     }
-    if app.st.borrow().serial == token {
-        app.st.borrow_mut().pending = false;
-        invalidate(&app);
-    }
+    let status = match (added, failure) {
+        (0, Some(message)) => message,
+        (0, None) => "No new matches. Compare the photos and enter details manually.".to_string(),
+        (count, None) => format!("{count} suggestions added. Check each highlighted entry."),
+        (count, Some(_)) => format!("{count} suggestions added. Some photos could not be read."),
+    };
+    set_text("scan", &status);
 }
 
 /// Read printed text with the offline Tesseract reader, then match lines to fields.
@@ -612,7 +678,7 @@ async fn scan_photo(blob: &Blob, pack: &crate::bundle::Pack) -> Result<(String, 
 }
 
 /// Add matched values as highlighted suggestions. Existing entries stay.
-fn apply_suggestions(app: &Shared, found: &BTreeMap<String, String>) {
+fn apply_suggestions(app: &Shared, found: &BTreeMap<String, String>) -> usize {
     let fields = app.st.borrow().fields.clone();
     let mut added: Vec<String> = Vec::new();
     {
@@ -630,19 +696,8 @@ fn apply_suggestions(app: &Shared, found: &BTreeMap<String, String>) {
         }
     }
     if added.is_empty() {
-        set_text(
-            "scan",
-            "No new matches. Compare the photo and enter details manually.",
-        );
-        return;
+        return 0;
     }
-    set_text(
-        "scan",
-        &format!(
-            "{} suggestions added. Check each highlighted entry.",
-            added.len()
-        ),
-    );
     let (first, preview) = {
         let st = app.st.borrow();
         let index = st.fields.iter().position(|f| f.id == added[0]);
@@ -652,4 +707,5 @@ fn apply_suggestions(app: &Shared, found: &BTreeMap<String, String>) {
     if let Some(group) = group {
         show(app, group, preview);
     }
+    added.len()
 }

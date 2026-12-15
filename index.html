@@ -7,10 +7,10 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>PMOD Forms | Transplant coordinator</title>
-<link rel="stylesheet" href="style.css?v=phone1">
+<link rel="stylesheet" href="style.css?v=photos1">
 <script defer src="ocr/tesseract.min.js"></script>
 <script defer src="ocr/reader.js?v=tess1"></script>
-<script type="module" src="boot.js?v=wasm1"></script>
+<script type="module" src="boot.js?v=wasm2"></script>
 </head>
 <body>
 <header>
@@ -57,16 +57,17 @@
 <div class="layout">
 <aside>
 <section class="panel" id="photoPanel">
-<div class="row"><h2>Source photo</h2><button id="remove" hidden class="plain">Remove</button></div>
-<p>Use one clear, upright photo at a time. Enter handwriting manually.</p>
+<div class="row"><h2>Source photo</h2><button id="remove" hidden class="plain">Remove all</button></div>
+<p>Add one or more clear, upright photos. Enter handwriting manually.</p>
 <div class="row buttons">
 <button id="capture" class="primary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg>Take photo</button>
-<button id="browse">Upload photo</button>
+<button id="browse">Upload photos</button>
 </div>
 <input id="camera" type="file" accept="image/*" capture="environment" hidden>
-<input id="upload" type="file" accept="image/*" hidden>
-<p id="scan" role="status">Maximum 12 MB. New photos replace the preview. Entries stay in the form.</p>
+<input id="upload" type="file" accept="image/*" multiple hidden>
+<p id="scan" role="status">Maximum 12 MB each, 10 photos. New photos join the list. Entries stay in the form.</p>
 <div id="source" hidden><select id="ocrLine" aria-label="Choose a scanned line" hidden></select>
+<div id="thumbs" class="thumbs"></div>
 <div class="photo"><img id="photo" alt="Current source document"></div>
 <button id="zoom" class="plain">Zoom photo</button>
 <details><summary>Read text</summary><pre id="raw"></pre></details>

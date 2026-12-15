@@ -118,8 +118,11 @@ pub struct State {
     pub values: BTreeMap<String, Value>,
     pub suggested: BTreeSet<String>,
     pub last_suggestion: Option<String>,
-    pub photo_url: Option<String>,
-    pub pending: bool,
+    pub photo_urls: Vec<String>,
+    /// Photos still being read. Buttons stay disabled while above zero.
+    pub reading: usize,
+    /// Text read from every photo, one line per row.
+    pub read_text: String,
     /// Bumped on each new photo or removal. Stale scans compare against it.
     pub serial: u64,
     pub export: Option<Export>,
@@ -367,7 +370,7 @@ pub fn update(app: &Shared) {
         } else {
             st.values.len()
         };
-        (count, st.suggested.len(), st.pending)
+        (count, st.suggested.len(), st.reading > 0)
     };
     set_hidden("jump", suggestions == 0);
     set_text(
