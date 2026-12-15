@@ -4,3 +4,6 @@ __pycache__/
 *.png
 *.jpg
 .env*
+target/
+tests/fixtures/*.bin
+tests/fixtures/forms/

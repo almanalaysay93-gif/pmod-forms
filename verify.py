@@ -39,9 +39,9 @@ with sync_playwright() as p:
         page.on("request",lambda r:requests.append(r.method) if r.url.startswith("http") else None)
         page.set_input_files("#upload",{"name":"example.png","mimeType":"image/png","buffer":buf.getvalue()})
         page.wait_for_selector("#raw:not(:empty)",state="attached")
-        print(width,page.inner_text("#scan"),page.evaluate("values"),page.locator("#raw").text_content())
+        print(width,page.inner_text("#scan"),page.inner_text("#count"),page.locator("#raw").text_content())
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        assert page.evaluate("Object.keys(values).length")==5
+        assert page.inner_text("#count").startswith("5 entries")
         page.fill('#marks [data-id="nationality"]',"Demo")
         page.check('#marks [data-id="female"]')
         page.check('#marks [data-id="male"]')
@@ -82,7 +82,7 @@ with sync_playwright() as p:
         assert any(abs(i["bbox"][1]-755)<1 for i in doc[2].get_image_info())
         page.on("dialog",lambda d:d.accept())
         page.click("#exit")
-        assert page.evaluate("signature")=="" 
+        assert page.locator("#clearSignature").is_disabled()
         assert not requests, requests
         print("PDF and network OK")
         page.close()

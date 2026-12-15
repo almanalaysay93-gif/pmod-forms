@@ -34,7 +34,7 @@ with sync_playwright() as p:
         page.wait_for_selector("#formPicker:enabled")
         assert page.inner_text("#formTitle")==title, page.inner_text("#loadState")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        assert page.evaluate("edits.length===0 && !signature")
+        assert page.locator("#placed [data-index]").count()==0 and page.locator("#clearSignature").is_disabled()
         original=pdf.open(next(src.glob(prefix+"*.pdf")))
         for j in range(len(original)):
             page.locator("#pageList button").nth(j).click()
