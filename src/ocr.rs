@@ -256,6 +256,30 @@ fn split_line(line: &str) -> Option<(&str, &str)> {
     None
 }
 
+/// Trim stray marks at the start and end of a line read from a photo.
+pub fn clean_line(line: &str) -> String {
+    line.trim_matches(|c: char| !(c.is_alphanumeric() || "()'\"/&%+.,:-".contains(c)))
+        .trim()
+        .to_string()
+}
+
+/// Find the field ids for a label. Leading tokens of two characters or fewer
+/// are noise from the photo, so they are skipped when the full label has no match.
+fn find_label<'a>(lookup: &'a HashMap<String, HashSet<String>>, label: &str) -> Option<&'a HashSet<String>> {
+    let words: Vec<&str> = label.split_whitespace().collect();
+    let mut start = 0;
+    while start < words.len() {
+        if let Some(ids) = lookup.get(&key(&words[start..].join(" "))) {
+            return Some(ids);
+        }
+        if words[start].chars().count() > 2 {
+            break;
+        }
+        start += 1;
+    }
+    None
+}
+
 /// Map OCR lines to field values. A value is used only when one label maps
 /// to one field and the field has one distinct value.
 pub fn match_lines(lines: &[String], fields: &[Field], aliases: &HashMap<String, Vec<String>>) -> BTreeMap<String, String> {
@@ -275,7 +299,7 @@ pub fn match_lines(lines: &[String], fields: &[Field], aliases: &HashMap<String,
             continue;
         }
         let Some((label, raw)) = split_line(line) else { continue };
-        let Some(ids) = lookup.get(&key(label)) else { continue };
+        let Some(ids) = find_label(&lookup, label) else { continue };
         if ids.len() != 1 {
             continue;
         }
@@ -406,5 +430,21 @@ mod tests {
         let rows = strip_rules(&mut mask, w);
         assert_eq!(mask.iter().filter(|&&m| m != 0).count(), 0);
         assert!(rows.iter().all(|&r| r == 0));
+    }
+
+    #[test]
+    fn clean_line_drops_stray_marks() {
+        assert_eq!(clean_line("Dr. Carla Mendoza —"), "Dr. Carla Mendoza");
+        assert_eq!(clean_line("Age: 47 ="), "Age: 47");
+        assert_eq!(clean_line("Admission diagnosis: Severe Traumatic Brain Injury |"), "Admission diagnosis: Severe Traumatic Brain Injury");
+        assert_eq!(clean_line("| |"), "");
+    }
+
+    #[test]
+    fn match_skips_noise_before_label() {
+        let fields = vec![field("admission_date", "Date of birth")];
+        let lines = vec!["i Hg Date of birth: 04/18/1979".to_string()];
+        let found = match_lines(&lines, &fields, &HashMap::new());
+        assert_eq!(found.get("admission_date").map(String::as_str), Some("04/18/1979"));
     }
 }

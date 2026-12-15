@@ -16,6 +16,9 @@ use crate::ocr;
 use crate::pdf::Value;
 
 const PHOTO_LIMIT: f64 = 12.0 * 1024.0 * 1024.0;
+const READ_LIMIT: f64 = 2000.0;
+const READER_MISSING: &str = "Photo reading is unavailable. Enter details manually.";
+const READER_FAILED: &str = "Photo reading failed. Enter details manually.";
 const SCAN_HINT: &str = "Maximum 12 MB. New photos replace the preview. Entries stay in the form.";
 
 pub fn wire(app: &Shared) {
@@ -550,11 +553,11 @@ async fn read_photo(app: Shared, file: web_sys::File, token: u64) {
     }
 }
 
-/// Read printed labels and values from a photo. Returns the text lines and the matched values.
-async fn scan_photo(
-    blob: &Blob,
-    pack: &crate::bundle::Pack,
-) -> Result<(String, BTreeMap<String, String>), String> {
+/// Read printed text with the offline Tesseract reader, then match lines to fields.
+/// The photo is scaled to at most `READ_LIMIT` pixels on its longest side.
+async fn scan_photo(blob: &Blob, pack: &crate::bundle::Pack) -> Result<(String, BTreeMap<String, String>), String> {
+    use js_sys::{Function, Promise, Reflect};
+    use wasm_bindgen::JsValue;
     use wasm_bindgen_futures::JsFuture;
     use web_sys::ImageBitmap;
 
@@ -567,36 +570,43 @@ async fn scan_photo(
         .map_err(|_| unreadable())?;
 
     let (iw, ih) = (bitmap.width() as f64, bitmap.height() as f64);
-    let scale = (2600.0 / iw.max(ih)).min(1.0);
-    let width = ((iw * scale).round()).max(1.0) as u32;
-    let height = ((ih * scale).round()).max(1.0) as u32;
+    let scale = (READ_LIMIT / iw.max(ih)).min(1.0);
+    let width = (iw * scale).round().max(1.0);
+    let height = (ih * scale).round().max(1.0);
 
     let canvas: web_sys::HtmlCanvasElement = make("canvas");
-    canvas.set_width(width);
-    canvas.set_height(height);
+    canvas.set_width(width as u32);
+    canvas.set_height(height as u32);
     let context = context_2d(&canvas);
     context.set_fill_style_str("white");
-    context.fill_rect(0.0, 0.0, width as f64, height as f64);
+    context.fill_rect(0.0, 0.0, width, height);
     context
-        .draw_image_with_image_bitmap_and_dw_and_dh(&bitmap, 0.0, 0.0, width as f64, height as f64)
+        .draw_image_with_image_bitmap_and_dw_and_dh(&bitmap, 0.0, 0.0, width, height)
         .map_err(|_| unreadable())?;
     bitmap.close();
 
-    let pixels = context
-        .get_image_data(0.0, 0.0, width as f64, height as f64)
-        .map_err(|_| unreadable())?
-        .data()
-        .0;
-    let green: Vec<u8> = pixels.chunks_exact(4).map(|p| p[1]).collect();
-    let blurred = ocr::blur(&green, width as usize);
-    let (mut mask, _) = ocr::ink_mask(&green, &blurred, width as usize);
-    let rows = ocr::strip_rules(&mut mask, width as usize);
-    let glyphs = ocr::Glyphs {
-        labels: &pack.labels,
-        ratios: &pack.ratios,
-        vectors: &pack.vectors,
-    };
-    let lines = ocr::read_lines(&mask, &rows, width as usize, &glyphs);
+    let window = window();
+    let window_js: &JsValue = window.as_ref();
+    let read = Reflect::get(window_js, &"pmodReadText".into())
+        .ok()
+        .and_then(|value| value.dyn_into::<Function>().ok())
+        .ok_or_else(|| READER_MISSING.to_string())?;
+    let pending: Promise = read
+        .call1(&JsValue::NULL, &canvas)
+        .map_err(|_| READER_FAILED.to_string())?
+        .dyn_into()
+        .map_err(|_| READER_FAILED.to_string())?;
+    let text = JsFuture::from(pending)
+        .await
+        .map_err(|_| READER_FAILED.to_string())?
+        .as_string()
+        .unwrap_or_default();
+
+    let lines: Vec<String> = text
+        .lines()
+        .map(ocr::clean_line)
+        .filter(|line| !line.is_empty())
+        .collect();
     let values = ocr::match_lines(&lines, &pack.fields, &pack.aliases);
     Ok((lines.join("\n"), values))
 }
