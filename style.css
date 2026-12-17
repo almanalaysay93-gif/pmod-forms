@@ -101,7 +101,7 @@ h2{font-size:1.13rem}
 #textSize{width:76px}
 #typing input{min-width:0}
 #scaleLabel{min-width:48px}
-#scrollPage{overflow:auto;max-height:68vh;border:1px solid var(--line);background:#f5f7f6}
+#scrollPage{overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);background:#f5f7f6}
 #original{position:relative;container-type:inline-size;cursor:crosshair}
 #backgroundPage{display:block;width:100%;user-select:none}
 #placed>*{position:absolute;white-space:pre;color:#081c3b;font-family:Arial,sans-serif;line-height:1;user-select:none;outline:1px dashed #11716188}
